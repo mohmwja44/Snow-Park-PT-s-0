@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Shift Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f5f7fa; color: #333; line-height: 1.6; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        /* Header */
+        header { background: linear-gradient(135deg, #1a237e 0%, #283593 100%); color: white; padding: 20px 0; border-radius: 0 0 15px 15px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); margin-bottom: 30px; }
+        .header-content { display: flex; justify-content: space-between; align-items: center; padding: 0 20px; }
+        .logo { display: flex; align-items: center; gap: 15px; }
+        .logo i { font-size: 2.2rem; color: #5c6bc0; }
+        .logo h1 { font-size: 1.8rem; font-weight: 700; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-info span { font-weight: 600; font-size: 1.1rem; }
+        .logout-btn { background-color: #e53935; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: 600; transition: background-color 0.3s; }
+        .logout-btn:hover { background-color: #c62828; }
+        
+        /* Admin badge */
+        .admin-badge { background-color: #ff9800; color: white; padding: 3px 8px; border-radius: 10px; font-size: 0.8rem; font-weight: 600; }
+        
+        /* Pages */
+        .page { display: none; background-color: white; border-radius: 10px; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05); padding: 25px; margin-bottom: 30px; }
+        .active-page { display: block; }
+        
+        /* Login Page */
+        .login-container { max-width: 500px; margin: 80px auto; background-color: white; border-radius: 10px; box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1); padding: 40px; }
+        .login-header { text-align: center; margin-bottom: 30px; }
+        .login-header h2 { color: #1a237e; margin-bottom: 10px; font-size: 1.8rem; }
+        .login-header p { color: #5f5f5f; font-size: 1rem; }
+        .form-group { margin-bottom: 25px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #1a237e; }
+        .form-control { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; transition: border-color 0.3s; }
+        .form-control:focus { border-color: #3949ab; outline: none; }
+        .login-btn { width: 100%; background-color: #3949ab; color: white; border: none; padding: 14px; border-radius: 5px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: background-color 0.3s; margin-top: 10px; }
+        .login-btn:hover { background-color: #303f9f; }
+        .error-message { color: #e53935; font-size: 0.9rem; margin-top: 5px; display: none; }
+        
+        /* Shift Form */
+        .page-title { color: #1a237e; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #e8eaf6; font-size: 1.6rem; }
+        .welcome-section { background-color: #e8eaf6; padding: 15px 20px; border-radius: 8px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; }
+        .instructions { background-color: #f9f9f9; border-left: 4px solid #3949ab; padding: 15px; margin-bottom: 25px; border-radius: 5px; }
+        .shift-form-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); border-radius: 8px; overflow: hidden; }
+        .shift-form-table th { background-color: #1a237e; color: white; padding: 15px; text-align: center; font-weight: 600; }
+        .shift-form-table td { padding: 15px; border-bottom: 1px solid #eee; text-align: center; }
+        .shift-select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 1rem; background-color: white; cursor: pointer; }
+        .submit-btn { background-color: #43a047; color: white; border: none; padding: 12px 30px; border-radius: 5px; font-size: 1.1rem; font-weight: 600; cursor: pointer; display: block; margin: 0 auto; transition: background-color 0.3s; }
+        
+        /* Tables */
+        .compiled-table-container { overflow-x: auto; border-radius: 8px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05); margin-bottom: 30px; }
+        .compiled-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        .compiled-table thead { background-color: #283593; color: white; }
+        .compiled-table th, .compiled-table td { padding: 12px 10px; text-align: center; border-right: 1px solid #eee; }
+        .compiled-table th:last-child, .compiled-table td:last-child { border-right: none; }
+        .compiled-table td { border-bottom: 1px solid #eee; }
+        
+        /* Shift badges */
+        .shift-badge { display: inline-block; padding: 5px 10px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; min-width: 70px; }
+        .late-shift { background-color: #ffecb3; color: #ff8f00; }
+        .opening-shift { background-color: #c8e6c9; color: #2e7d32; }
+        .mid-shift { background-color: #e1bee7; color: #7b1fa2; }
+        .off-shift { background-color: #f5f5f5; color: #616161; }
+        
+        /* Status messages */
+        .status-message { padding: 10px 15px; border-radius: 5px; margin-bottom: 20px; text-align: center; font-weight: 600; display: none; }
+        .status-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .status-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        /* Tabs */
+        .tabs { display: flex; margin-bottom: 25px; border-bottom: 2px solid #e8eaf6; }
+        .tab { padding: 12px 25px; background-color: #f8f9fa; border: none; border-top-left-radius: 8px; border-top-right-radius: 8px; margin-right: 5px; cursor: pointer; font-weight: 600; color: #5f5f5f; transition: all 0.3s; }
+        .tab.active { background-color: #3949ab; color: white; }
+        
+        /* Summary table */
+        .summary-table { width: 100%; border-collapse: collapse; margin-top: 15px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); border-radius: 8px; overflow: hidden; }
+        .summary-table th { background-color: #1a237e; color: white; padding: 12px; text-align: center; font-weight: 600; }
+        .summary-table td { padding: 12px; text-align: center; border-bottom: 1px solid #eee; }
+        
+        /* Print button */
+        .print-btn { background-color: #2196f3; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 1rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 10px 0; transition: background-color 0.3s; }
+        .print-btn:hover { background-color: #1976d2; }
+        
+        /* Auto distribution button */
+        .auto-distribute-btn { background-color: #9c27b0; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 1rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; margin: 10px 5px; transition: background-color 0.3s; }
+        .auto-distribute-btn:hover { background-color: #7b1fa2; }
+        
+        /* Distribution info */
+        .distribution-info { background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .distribution-info h4 { color: #1565c0; margin-bottom: 10px; }
+        
+        /* Admin only message */
+        .admin-only-message { background-color: #fff3e0; border-left: 4px solid #ff9800; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        
+        /* Edit buttons - visible only to admin */
+        .edit-btn, .save-btn, .cancel-btn {
+            background-color: #ff9800;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin: 2px;
+            transition: background-color 0.3s;
+        }
+        .save-btn { background-color: #4caf50; }
+        .save-btn:hover { background-color: #388e3c; }
+        .cancel-btn { background-color: #f44336; }
+        .cancel-btn:hover { background-color: #d32f2f; }
+        .edit-btn:hover { background-color: #f57c00; }
+        
+        /* Edit mode */
+        .edit-mode .shift-badge { display: none; }
+        .edit-mode .edit-select { display: inline-block; }
+        .edit-select { 
+            display: none; 
+            padding: 5px 8px; 
+            border: 1px solid #ddd; 
+            border-radius: 4px; 
+            font-size: 0.85rem;
+            min-width: 70px;
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        /* Admin edit controls */
+        .admin-edit-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+        
+        /* Print styles */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-schedule, #printable-schedule * {
+                visibility: visible;
+            }
+            #printable-schedule {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+            }
+            .print-btn, .auto-distribute-btn, .tabs, header, footer, .instructions, .welcome-section, .page-title, .submit-btn, .distribution-info, .admin-only-message, .edit-btn, .save-btn, .cancel-btn, .admin-edit-controls {
+                display: none !important;
+            }
+            .compiled-table-container {
+                box-shadow: none;
+                border: 1px solid #ddd;
+            }
+            .compiled-table {
+                min-width: 100%;
+            }
+            .shift-badge {
+                border: 1px solid #ddd;
+            }
+        }
+        
+        footer { text-align: center; padding: 20px; color: #5f5f5f; font-size: 0.9rem; border-top: 1px solid #e8eaf6; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="login-page" class="login-container">
+        <div class="login-header">
+            <h2><i class="fas fa-calendar-alt"></i> Login to Your Account</h2>
+            <p>Please enter your IBS ID and Name to log in.</p>
+        </div>
+        
+        <div class="form-group">
+            <label for="ibs-id"><i class="fas fa-id-card"></i> IBS ID</label>
+            <input type="text" id="ibs-id" class="form-control" placeholder="Enter your IBS ID">
+        </div>
+        
+        <div class="form-group">
+            <label for="name"><i class="fas fa-user"></i> Name</label>
+            <input type="text" id="name" class="form-control" placeholder="Enter your name">
+        </div>
+        
+        <div id="login-error" class="error-message"></div>
+        
+        <button id="login-btn" class="login-btn">Login</button>
+        
+        <a href="#" class="forgot-link" style="display: block; text-align: center; margin-top: 20px; color: #3949ab; text-decoration: none; font-size: 0.9rem;">Forgot your IBS ID?</a>
+    </div>
+    
+    <!-- Main Interface After Login -->
+    <div id="main-interface" style="display: none;">
+        <header>
+            <div class="container header-content">
+                <div class="logo">
+                    <i class="fas fa-calendar-week"></i>
+                    <h1>Weekly Shift Management System</h1>
+                </div>
+                <div class="user-info">
+                    <span>Welcome, <span id="logged-user">User</span> <span id="admin-badge" class="admin-badge" style="display: none;">Admin</span></span>
+                    <button id="logout-button" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Log Out</button>
+                </div>
+            </div>
+        </header>
+        
+        <div class="container">
+            <!-- Navigation Tabs -->
+            <div class="tabs">
+                <button class="tab active" data-page="submit-page">Submit Shifts</button>
+                <button class="tab" data-page="compiled-page">Compiled Schedule</button>
+            </div>
+            
+            <!-- Status Message -->
+            <div id="status-message" class="status-message"></div>
+            
+            <!-- Submit Shifts Page -->
+            <div id="submit-page" class="page active-page">
+                <h2 class="page-title">Weekly Shift Submission</h2>
+                
+                <div class="welcome-section">
+                    <h3>Welcome <span id="welcome-user">User</span></h3>
+                    <div>Please submit your shift schedule for the upcoming week.</div>
+                </div>
+                
+                <div class="instructions">
+                    <p><i class="fas fa-info-circle"></i> Fill in your shifts from Saturday to Friday, then click <strong>Submit Schedule</strong></p>
+                    <p><i class="fas fa-info-circle"></i> Once submitted, the schedule will be automatically compiled below when all entries are collected.</p>
+                </div>
+                
+                <h3>Submit Your Weekly Shifts</h3>
+                
+                <table class="shift-form-table">
+                    <thead><tr><th>Day</th><th>Shift</th></tr></thead>
+                    <tbody>
+                        <tr><td>Saturday</td><td><select class="shift-select" id="saturday-shift"><option value="OFF">OFF</option><option value="Late">Late</option><option value="Opening">Opening</option><option value="Mid">Mid</option></select></td></tr>
+                        <tr><td>Sunday</td><td><select class="shift-select" id="sunday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                        <tr><td>Monday</td><td><select class="shift-select" id="monday-shift"><option value="OFF">OFF</option><option value="Late">Late</option><option value="Opening">Opening</option><option value="Mid">Mid</option></select></td></tr>
+                        <tr><td>Tuesday</td><td><select class="shift-select" id="tuesday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                        <tr><td>Wednesday</td><td><select class="shift-select" id="wednesday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                        <tr><td>Thursday</td><td><select class="shift-select" id="thursday-shift"><option value="OFF">OFF</option><option value="Opening">Opening</option><option value="Late">Late</option><option value="Mid">Mid</option></select></td></tr>
+                        <tr><td>Friday</td><td><select class="shift-select" id="friday-shift"><option value="OFF">OFF</option><option value="Late">Late</option><option value="Opening">Opening</option><option value="Mid">Mid</option></select></td></tr>
+                    </tbody>
+                </table>
+                
+                <button id="submit-schedule-btn" class="submit-btn"><i class="fas fa-paper-plane"></i> Submit Schedule</button>
+                
+                <div class="compiled-schedule">
+                    <h3>Compiled Weekly Shift Schedule</h3>
+                    <p>The table below will automatically update as employees submit their weekly shifts by Friday.</p>
+                    
+                    <!-- Admin edit controls (visible only to admin) -->
+                    <div id="admin-edit-controls" class="admin-edit-controls" style="display: none;">
+                        <h4><i class="fas fa-edit"></i> Admin Edit Mode</h4>
+                        <p>You can edit any employee's shifts directly in the table below.</p>
+                    </div>
+                    
+                    <div class="compiled-table-container">
+                        <table class="compiled-table">
+                            <thead>
+                                <tr>
+                                    <th>IBS ID</th><th>Name</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                    <th id="edit-actions-header" style="display: none;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="compiled-table-body"></tbody>
+                        </table>
+                    </div>
+                    
+                    <h4 style="margin-top: 25px;">Shift Summary</h4>
+                    <div class="compiled-table-container">
+                        <table class="summary-table">
+                            <thead>
+                                <tr>
+                                    <th>Shift Type</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summary-table-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compiled Schedule Page -->
+            <div id="compiled-page" class="page">
+                <h2 class="page-title">Compiled Weekly Shift Schedule</h2>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <p class="instructions" style="margin: 0; flex: 1;">This table shows all shifts submitted by employees for this week.</p>
+                    <div>
+                        <button id="auto-distribute-btn" class="auto-distribute-btn" style="display: none;">
+                            <i class="fas fa-balance-scale"></i> Auto-Distribute
+                        </button>
+                        <button id="print-schedule-btn" class="print-btn">
+                            <i class="fas fa-print"></i> Print Schedule
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Admin only message -->
+                <div id="admin-only-message" class="admin-only-message" style="display: none;">
+                    <h4><i class="fas fa-user-shield"></i> Administrator Access</h4>
+                    <p>You have administrator privileges. You can use the "Auto-Distribute" button to automatically distribute shifts for all employees.</p>
+                    <p><strong>You can also edit any employee's shifts directly in the table below.</strong></p>
+                </div>
+                
+                <!-- Admin edit controls (visible only to admin) -->
+                <div id="full-admin-edit-controls" class="admin-edit-controls" style="display: none;">
+                    <h4><i class="fas fa-edit"></i> Admin Edit Mode</h4>
+                    <p>You can edit any employee's shifts directly in the table below.</p>
+                </div>
+                
+                <div class="distribution-info">
+                    <h4><i class="fas fa-info-circle"></i> Shift Distribution Information</h4>
+                    <p>Total Employees: <span id="total-employees">32</span> | 
+                       Late per day: <span id="late-per-day">16</span> | 
+                       Opening per day: <span id="opening-per-day">16</span> |
+                       Mid per day: <span id="mid-per-day">0</span> |
+                       OFF per day: <span id="off-per-day">0</span>
+                    </p>
+                </div>
+                
+                <!-- Printable schedule section -->
+                <div id="printable-schedule">
+                    <div class="compiled-table-container">
+                        <table class="compiled-table">
+                            <thead>
+                                <tr>
+                                    <th>IBS ID</th><th>Name</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full-compiled-table"></tbody>
+                        </table>
+                    </div>
+                    
+                    <h4 style="margin-top: 25px;">Shift Summary</h4>
+                    <div class="compiled-table-container">
+                        <table class="summary-table">
+                            <thead>
+                                <tr>
+                                    <th>Shift Type</th><th>Saturday</th><th>Sunday</th><th>Monday</th>
+                                    <th>Tuesday</th><th>Wednesday</th><th>Thursday</th><th>Friday</th>
+                                </tr>
+                            </thead>
+                            <tbody id="full-summary-table"></tbody>
+                        </table>
+                    </div>
+                    
+                    <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; font-size: 0.9rem; color: #666;">
+                        <p><strong>Generated on:</strong> <span id="print-date"></span></p>
+                        <p><strong>Total Employees:</strong> <span id="print-total-employees"></span></p>
+                        <p><strong>Shift Distribution:</strong> Late: 16/day, Opening: 16/day</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Weekly Shift Management System &copy; 2025 | All Rights Reserved</p>
+        </footer>
+    </div>
+
+    <script>
+        // Employee Data from the image (only these employees can login)
+        const authorizedEmployees = [
+            { id: "392848", name: "Akram Mostafa" },
+            { id: "407280", name: "M.Ehab Mido" },
+            { id: "410029", name: "Ziad Ahmed" },
+            { id: "420045", name: "Mazen Mahdy" },
+            { id: "425305", name: "Waleed Mohamed" },
+            { id: "397660", name: "Basel Emad" },
+            { id: "439287", name: "Mohamed Haggag" },
+            { id: "434446", name: "Ahmed Hany" },
+            { id: "435084", name: "Ahmed Ez" },
+            { id: "436999", name: "Youssef Sami" },
+            { id: "439284", name: "Amr Khaled" },
+            { id: "435430", name: "Nawal Ahmed" },
+            { id: "425315", name: "Rodayna Rabea" },
+            { id: "441472", name: "Mobsher Mahmoud" },
+            { id: "422558", name: "Amir Selim" },
+            { id: "447144", name: "Mohamed Awad" },
+            { id: "447140", name: "Ronza" },
+            { id: "447147", name: "Ahmed Flawkas" },
+            { id: "417441", name: "Basmala" },
+            { id: "449527", name: "M.Ashraf Hamzawy" },
+            { id: "449529", name: "Felopateer" },
+            { id: "435083", name: "Saber Ramadan" },
+            { id: "440784", name: "Mohamed Gaber" },
+            { id: "440783", name: "Malak Abdelsalam" },
+            { id: "451729", name: "Abdullah Ahmed Saeed" },
+            { id: "449528", name: "Ibrahim Wael" },
+            { id: "425299", name: "Adham El Ghandour" },
+            { id: "427408", name: "Mohanad Hatem" },
+            { id: "442605", name: "Ziad Mohamed Ibrahim" },
+            { id: "453222", name: "Abdelrahman Mohsen" },
+            { id: "453219", name: "Mohamed Tamer" },
+            { id: "440778", name: "Mohamed Eissa" }
+        ];
+
+        // Define the admin user (ONLY this user can edit shifts)
+        const ADMIN_USER = {
+            id: "453219",
+            name: "Mohamed Tamer"
+        };
+
+        // DOM Elements
+        const loginPage = document.getElementById('login-page');
+        const mainInterface = document.getElementById('main-interface');
+        const loginBtn = document.getElementById('login-btn');
+        const logoutBtn = document.getElementById('logout-button');
+        const submitScheduleBtn = document.getElementById('submit-schedule-btn');
+        const printScheduleBtn = document.getElementById('print-schedule-btn');
+        const autoDistributeBtn = document.getElementById('auto-distribute-btn');
+        const adminOnlyMessage = document.getElementById('admin-only-message');
+        const adminBadge = document.getElementById('admin-badge');
+        const tabs = document.querySelectorAll('.tab');
+        const pages = document.querySelectorAll('.page');
+        const ibsIdInput = document.getElementById('ibs-id');
+        const nameInput = document.getElementById('name');
+        const loggedUserSpan = document.getElementById('logged-user');
+        const welcomeUserSpan = document.getElementById('welcome-user');
+        const loginError = document.getElementById('login-error');
+        const statusMessage = document.getElementById('status-message');
+        const adminEditControls = document.getElementById('admin-edit-controls');
+        const fullAdminEditControls = document.getElementById('full-admin-edit-controls');
+        const editActionsHeader = document.getElementById('edit-actions-header');
+
+        // Distribution info elements
+        const totalEmployeesElement = document.getElementById('total-employees');
+        const latePerDayElement = document.getElementById('late-per-day');
+        const openingPerDayElement = document.getElementById('opening-per-day');
+        const midPerDayElement = document.getElementById('mid-per-day');
+        const offPerDayElement = document.getElementById('off-per-day');
+
+        // Table elements
+        const compiledTableBody = document.getElementById('compiled-table-body');
+        const summaryTableBody = document.getElementById('summary-table-body');
+        const fullCompiledTable = document.getElementById('full-compiled-table');
+        const fullSummaryTable = document.getElementById('full-summary-table');
+
+        // Print elements
+        const printDateElement = document.getElementById('print-date');
+        const printTotalEmployeesElement = document.getElementById('print-total-employees');
+
+        // App variables
+        let currentUser = null;
+        let isAdminUser = false;
+        let allEmployeesData = [];
+        let autoDistributed = false;
+
+        // Load employee data from localStorage
+        function loadAllEmployeeData() {
+            const storedData = localStorage.getItem('allEmployeesShifts');
+            if (storedData) {
+                allEmployeesData = JSON.parse(storedData);
+            } else {
+                // Initialize with empty data for all authorized employees
+                allEmployeesData = authorizedEmployees.map(emp => ({
+                    id: emp.id,
+                    name: emp.name,
+                    shifts: ["OFF", "OFF", "OFF", "OFF", "OFF", "OFF", "OFF"],
+                    submitted: false
+                }));
+                saveAllEmployeeData();
+            }
+        }
+
+        // Save all employee data to localStorage
+        function saveAllEmployeeData() {
+            localStorage.setItem('allEmployeesShifts', JSON.stringify(allEmployeesData));
+        }
+
+        // Find employee data by ID
+        function findEmployeeData(employeeId) {
+            return allEmployeesData.find(emp => emp.id === employeeId);
+        }
+
+        // Update employee shifts
+        function updateEmployeeShifts(employeeId, shifts) {
+            const employeeIndex = allEmployeesData.findIndex(emp => emp.id === employeeId);
+            if (employeeIndex !== -1) {
+                allEmployeesData[employeeIndex].shifts = shifts;
+                allEmployeesData[employeeIndex].submitted = true;
+                saveAllEmployeeData();
+                return true;
+            }
+            return false;
+        }
+
+        // Show status message
+        function showStatus(message, type = "info") {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message status-${type}`;
+            statusMessage.style.display = 'block';
+            
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 5000);
+        }
+
+        // Check if user is admin
+        function checkIfAdmin(user) {
+            return user.id === ADMIN_USER.id && user.name === ADMIN_USER.name;
+        }
+
+        // Update UI based on user role
+        function updateUIForUserRole() {
+            if (isAdminUser) {
+                // Show admin badge
+                adminBadge.style.display = 'inline-block';
+                // Show auto-distribute button
+                autoDistributeBtn.style.display = 'inline-flex';
+                // Show admin message
+                adminOnlyMessage.style.display = 'block';
+                // Show edit controls
+                adminEditControls.style.display = 'flex';
+                fullAdminEditControls.style.display = 'flex';
+                // Show edit actions column header
+                editActionsHeader.style.display = 'table-cell';
+                showStatus("Welcome Admin! You can edit any employee's shifts.", "success");
+            } else {
+                // Hide admin badge
+                adminBadge.style.display = 'none';
+                // Hide auto-distribute button
+                autoDistributeBtn.style.display = 'none';
+                // Hide admin message
+                adminOnlyMessage.style.display = 'none';
+                // Hide edit controls
+                adminEditControls.style.display = 'none';
+                fullAdminEditControls.style.display = 'none';
+                // Hide edit actions column header
+                editActionsHeader.style.display = 'none';
+            }
+        }
+
+        // Auto-distribute shifts function
+        function autoDistributeShifts() {
+            if (!isAdminUser) {
+                showStatus("Only administrators can use this feature.", "error");
+                return;
+            }
+            
+            const totalEmployees = authorizedEmployees.length; // 32
+            const days = 7;
+            
+            // Calculate distribution (50% Late, 50% Opening)
+            const latePerDay = Math.floor(totalEmployees / 2); // 16
+            const openingPerDay = totalEmployees - latePerDay; // 16
+            
+            // Update distribution info
+            updateDistributionInfo(totalEmployees, latePerDay, openingPerDay, 0, 0);
+            
+            // Create a copy of employees for shuffling
+            let employeesToDistribute = [...authorizedEmployees];
+            
+            // For each day, assign Late and Opening shifts
+            for (let day = 0; day < days; day++) {
+                // Shuffle employees for this day
+                shuffleArray(employeesToDistribute);
+                
+                // Assign Late shifts to first N employees
+                for (let i = 0; i < latePerDay; i++) {
+                    const employeeId = employeesToDistribute[i].id;
+                    const employeeIndex = allEmployeesData.findIndex(emp => emp.id === employeeId);
+                    if (employeeIndex !== -1) {
+                        allEmployeesData[employeeIndex].shifts[day] = "Late";
+                        allEmployeesData[employeeIndex].submitted = true;
+                    }
+                }
+                
+                // Assign Opening shifts to the rest
+                for (let i = latePerDay; i < totalEmployees; i++) {
+                    const employeeId = employeesToDistribute[i].id;
+                    const employeeIndex = allEmployeesData.findIndex(emp => emp.id === employeeId);
+                    if (employeeIndex !== -1) {
+                        allEmployeesData[employeeIndex].shifts[day] = "Opening";
+                        allEmployeesData[employeeIndex].submitted = true;
+                    }
+                }
+            }
+            
+            // Save the distributed data
+            saveAllEmployeeData();
+            autoDistributed = true;
+            
+            // Update tables
+            updateAllTables();
+            
+            showStatus(`Shifts have been auto-distributed! 16 Late and 16 Opening each day.`, "success");
+        }
+
+        // Helper function to shuffle array
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Update distribution info
+        function updateDistributionInfo(total, late, opening, mid, off) {
+            totalEmployeesElement.textContent = total;
+            latePerDayElement.textContent = late;
+            openingPerDayElement.textContent = opening;
+            midPerDayElement.textContent = mid;
+            offPerDayElement.textContent = off;
+        }
+
+        // Function to get shift badge class
+        function getShiftClass(shift) {
+            switch(shift) {
+                case 'Late': return 'late-shift';
+                case 'Opening': return 'opening-shift';
+                case 'Mid': return 'mid-shift';
+                case 'OFF': return 'off-shift';
+                default: return '';
+            }
+        }
+
+        // Create select element for editing shifts
+        function createShiftSelect(selectedShift) {
+            const select = document.createElement('select');
+            select.className = 'edit-select';
+            select.innerHTML = `
+                <option value="OFF" ${selectedShift === 'OFF' ? 'selected' : ''}>OFF</option>
+                <option value="Late" ${selectedShift === 'Late' ? 'selected' : ''}>Late</option>
+                <option value="Opening" ${selectedShift === 'Opening' ? 'selected' : ''}>Opening</option>
+                <option value="Mid" ${selectedShift === 'Mid' ? 'selected' : ''}>Mid</option>
+            `;
+            return select;
+        }
+
+        // Enable edit mode for a specific row
+        function enableEditMode(row, employeeId) {
+            const rowIndex = parseInt(row.getAttribute('data-index'));
+            const employee = allEmployeesData[rowIndex];
+            
+            // Store original shifts
+            row.setAttribute('data-original-shifts', JSON.stringify(employee.shifts));
+            
+            // Add edit mode class
+            row.classList.add('edit-mode');
+            
+            // Replace badges with select elements
+            const shiftCells = row.querySelectorAll('td:nth-child(n+3):nth-child(-n+9)');
+            shiftCells.forEach((cell, index) => {
+                const currentShift = employee.shifts[index];
+                const select = createShiftSelect(currentShift);
+                cell.appendChild(select);
+            });
+            
+            // Change buttons to Save and Cancel
+            const actionsCell = row.querySelector('td:last-child');
+            actionsCell.innerHTML = '';
+            
+            const saveBtn = document.createElement('button');
+            saveBtn.className = 'save-btn';
+            saveBtn.innerHTML = '<i class="fas fa-save"></i> Save';
+            saveBtn.onclick = () => saveEditedShifts(row, employeeId);
+            
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'cancel-btn';
+            cancelBtn.innerHTML = '<i class="fas fa-times"></i> Cancel';
+            cancelBtn.onclick = () => cancelEdit(row, employeeId);
+            
+            actionsCell.appendChild(saveBtn);
+            actionsCell.appendChild(cancelBtn);
+        }
+
+        // Save edited shifts
+        function saveEditedShifts(row, employeeId) {
+            const rowIndex = parseInt(row.getAttribute('data-index'));
+            const employee = allEmployeesData[rowIndex];
+            
+            // Collect new shifts from select elements
+            const newShifts = [];
+            const selectElements = row.querySelectorAll('.edit-select');
+            selectElements.forEach(select => {
+                newShifts.push(select.value);
+            });
+            
+            // Update employee data
+            employee.shifts = newShifts;
+            employee.submitted = true;
+            saveAllEmployeeData();
+            
+            // Exit edit mode
+            row.classList.remove('edit-mode');
+            
+            // Remove select elements
+            const selectElementsToRemove = row.querySelectorAll('.edit-select');
+            selectElementsToRemove.forEach(select => {
+                select.remove();
+            });
+            
+            // Update the row display
+            updateRowDisplay(row, employee);
+            
+            showStatus(`Shifts for ${employee.name} have been updated.`, "success");
+            
+            // Update all tables and summary
+            updateAllTables();
+        }
+
+        // Cancel edit and restore original shifts
+        function cancelEdit(row, employeeId) {
+            const rowIndex = parseInt(row.getAttribute('data-index'));
+            const employee = allEmployeesData[rowIndex];
+            
+            // Restore original shifts if available
+            const originalShifts = row.getAttribute('data-original-shifts');
+            if (originalShifts) {
+                employee.shifts = JSON.parse(originalShifts);
+            }
+            
+            // Exit edit mode
+            row.classList.remove('edit-mode');
+            
+            // Remove select elements
+            const selectElements = row.querySelectorAll('.edit-select');
+            selectElements.forEach(select => {
+                select.remove();
+            });
+            
+            // Update the row display
+            updateRowDisplay(row, employee);
+            
+            showStatus(`Edit cancelled for ${employee.name}.`, "info");
+        }
+
+        // Update row display after edit
+        function updateRowDisplay(row, employee) {
+            // Update shift badges
+            const shiftCells = row.querySelectorAll('td:nth-child(n+3):nth-child(-n+9)');
+            shiftCells.forEach((cell, index) => {
+                cell.innerHTML = `<span class="shift-badge ${getShiftClass(employee.shifts[index])}">${employee.shifts[index]}</span>`;
+            });
+            
+            // Restore edit button (if admin)
+            if (isAdminUser) {
+                const actionsCell = row.querySelector('td:last-child');
+                actionsCell.innerHTML = '';
+                
+                const editBtn = document.createElement('button');
+                editBtn.className = 'edit-btn';
+                editBtn.innerHTML = '<i class="fas fa-edit"></i> Edit';
+                editBtn.onclick = () => enableEditMode(row, employee.id);
+                
+                actionsCell.appendChild(editBtn);
+            }
+        }
+
+        // Login function
+        loginBtn.addEventListener('click', function() {
+            const ibsId = ibsIdInput.value.trim();
+            const name = nameInput.value.trim();
+            
+            loginError.style.display = 'none';
+            
+            if (!ibsId || !name) {
+                loginError.textContent = "Please enter both IBS ID and Name";
+                loginError.style.display = 'block';
+                return;
+            }
+            
+            // Find authorized employee
+            const employee = authorizedEmployees.find(emp => 
+                emp.id === ibsId && emp.name.toLowerCase() === name.toLowerCase()
+            );
+            
+            if (!employee) {
+                loginError.textContent = "Invalid IBS ID or Name. Please check your credentials.";
+                loginError.style.display = 'block';
+                return;
+            }
+            
+            // Login successful
+            currentUser = employee;
+            loggedUserSpan.textContent = employee.name;
+            welcomeUserSpan.textContent = employee.name;
+            
+            // Check if user is admin
+            isAdminUser = checkIfAdmin(employee);
+            
+            // Update UI based on user role
+            updateUIForUserRole();
+            
+            // Load all employee data
+            loadAllEmployeeData();
+            
+            // Load current user's saved shifts
+            const userData = findEmployeeData(employee.id);
+            if (userData && userData.submitted) {
+                // Load saved shifts into form
+                document.getElementById('saturday-shift').value = userData.shifts[0];
+                document.getElementById('sunday-shift').value = userData.shifts[1];
+                document.getElementById('monday-shift').value = userData.shifts[2];
+                document.getElementById('tuesday-shift').value = userData.shifts[3];
+                document.getElementById('wednesday-shift').value = userData.shifts[4];
+                document.getElementById('thursday-shift').value = userData.shifts[5];
+                document.getElementById('friday-shift').value = userData.shifts[6];
+            }
+            
+            loginPage.style.display = 'none';
+            mainInterface.style.display = 'block';
+            
+            updateAllTables();
+        });
+
+        // Also allow login with Enter key
+        ibsIdInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') loginBtn.click();
+        });
+        nameInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') loginBtn.click();
+        });
+
+        // Logout function
+        logoutBtn.addEventListener('click', function() {
+            currentUser = null;
+            isAdminUser = false;
+            mainInterface.style.display = 'none';
+            loginPage.style.display = 'block';
+            statusMessage.style.display = 'none';
+            ibsIdInput.value = '';
+            nameInput.value = '';
+        });
+
+        // Navigation tabs
+        tabs.forEach(tab => {
+            tab.addEventListener('click', function() {
+                const pageId = this.getAttribute('data-page');
+                
+                tabs.forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                pages.forEach(page => {
+                    page.classList.remove('active-page');
+                    if (page.id === pageId) {
+                        page.classList.add('active-page');
+                    }
+                });
+                
+                if (pageId === 'compiled-page') {
+                    updateFullCompiledTable();
+                    updatePrintInfo();
+                }
+            });
+        });
+
+        // Submit schedule function
+        submitScheduleBtn.addEventListener('click', function() {
+            if (!currentUser) {
+                showStatus("Please login first", "error");
+                return;
+            }
+            
+            // Collect shifts from form
+            const shifts = [
+                document.getElementById('saturday-shift').value,
+                document.getElementById('sunday-shift').value,
+                document.getElementById('monday-shift').value,
+                document.getElementById('tuesday-shift').value,
+                document.getElementById('wednesday-shift').value,
+                document.getElementById('thursday-shift').value,
+                document.getElementById('friday-shift').value
+            ];
+            
+            // Update employee data
+            updateEmployeeShifts(currentUser.id, shifts);
+            
+            // Update all tables
+            updateAllTables();
+            
+            showStatus("Your shift schedule has been submitted successfully!", "success");
+        });
+
+        // Auto-distribute button
+        autoDistributeBtn.addEventListener('click', function() {
+            if (isAdminUser) {
+                if (confirm("This will auto-distribute shifts for all 32 employees (16 Late and 16 Opening per day). Continue?")) {
+                    autoDistributeShifts();
+                }
+            } else {
+                showStatus("Only administrators can use this feature.", "error");
+            }
+        });
+
+        // Print schedule function
+        printScheduleBtn.addEventListener('click', function() {
+            updatePrintInfo();
+            window.print();
+        });
+
+        // Update all tables
+        function updateAllTables() {
+            updateCompiledTable();
+            updateFullCompiledTable();
+            calculateAndUpdateDistributionInfo();
+        }
+
+        // Update compiled table on submit page
+        function updateCompiledTable() {
+            compiledTableBody.innerHTML = '';
+            
+            allEmployeesData.forEach((emp, index) => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-index', index);
+                
+                let rowHTML = `
+                    <td>${emp.id}</td>
+                    <td>${emp.name}</td>
+                    ${emp.shifts.map(shift => 
+                        `<td><span class="shift-badge ${getShiftClass(shift)}">${shift}</span></td>`
+                    ).join('')}
+                `;
+                
+                // Add edit button if admin
+                if (isAdminUser) {
+                    rowHTML += `<td><button class="edit-btn" data-emp-id="${emp.id}"><i class="fas fa-edit"></i> Edit</button></td>`;
+                }
+                
+                row.innerHTML = rowHTML;
+                compiledTableBody.appendChild(row);
+                
+                // Add event listener to edit button
+                if (isAdminUser) {
+                    const editBtn = row.querySelector('.edit-btn');
+                    editBtn.addEventListener('click', () => enableEditMode(row, emp.id));
+                }
+            });
+            
+            updateSummaryTable(summaryTableBody, allEmployeesData);
+        }
+
+        // Update full compiled table on compiled page
+        function updateFullCompiledTable() {
+            fullCompiledTable.innerHTML = '';
+            
+            allEmployeesData.forEach((emp, index) => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-index', index);
+                
+                let rowHTML = `
+                    <td>${emp.id}</td>
+                    <td>${emp.name}</td>
+                    ${emp.shifts.map(shift => 
+                        `<td><span class="shift-badge ${getShiftClass(shift)}">${shift}</span></td>`
+                    ).join('')}
+                `;
+                
+                // Add edit button if admin
+                if (isAdminUser) {
+                    rowHTML += `<td><button class="edit-btn" data-emp-id="${emp.id}"><i class="fas fa-edit"></i> Edit</button></td>`;
+                }
+                
+                row.innerHTML = rowHTML;
+                fullCompiledTable.appendChild(row);
+                
+                // Add event listener to edit button
+                if (isAdminUser) {
+                    const editBtn = row.querySelector('.edit-btn');
+                    editBtn.addEventListener('click', () => enableEditMode(row, emp.id));
+                }
+            });
+            
+            updateSummaryTable(fullSummaryTable, allEmployeesData);
+        }
+
+        // Calculate and update distribution info
+        function calculateAndUpdateDistributionInfo() {
+            const days = 7;
+            let lateCounts = new Array(days).fill(0);
+            let openingCounts = new Array(days).fill(0);
+            let midCounts = new Array(days).fill(0);
+            let offCounts = new Array(days).fill(0);
+            
+            // Count shifts for each day
+            allEmployeesData.forEach(emp => {
+                emp.shifts.forEach((shift, dayIndex) => {
+                    switch(shift) {
+                        case 'Late': lateCounts[dayIndex]++; break;
+                        case 'Opening': openingCounts[dayIndex]++; break;
+                        case 'Mid': midCounts[dayIndex]++; break;
+                        case 'OFF': offCounts[dayIndex]++; break;
+                    }
+                });
+            });
+            
+            // Calculate averages
+            const avgLate = Math.round(lateCounts.reduce((a, b) => a + b, 0) / days);
+            const avgOpening = Math.round(openingCounts.reduce((a, b) => a + b, 0) / days);
+            const avgMid = Math.round(midCounts.reduce((a, b) => a + b, 0) / days);
+            const avgOff = Math.round(offCounts.reduce((a, b) => a + b, 0) / days);
+            
+            updateDistributionInfo(allEmployeesData.length, avgLate, avgOpening, avgMid, avgOff);
+        }
+
+        // Update summary table
+        function updateSummaryTable(tableElement, employeeData) {
+            if (!tableElement) return;
+            
+            tableElement.innerHTML = '';
+            
+            // Define shift types
+            const shiftTypes = ['Late', 'Opening', 'Mid', 'OFF'];
+            
+            shiftTypes.forEach(shiftType => {
+                const row = document.createElement('tr');
+                const dayCounts = [0, 0, 0, 0, 0, 0, 0]; // For 7 days
+                
+                // Count shifts for each day
+                employeeData.forEach(emp => {
+                    emp.shifts.forEach((shift, dayIndex) => {
+                        if (shift === shiftType) {
+                            dayCounts[dayIndex]++;
+                        }
+                    });
+                });
+                
+                // Create row
+                row.innerHTML = `
+                    <td>${shiftType}</td>
+                    ${dayCounts.map(count => `<td>${count}</td>`).join('')}
+                `;
+                
+                tableElement.appendChild(row);
+            });
+        }
+
+        // Update print information
+        function updatePrintInfo() {
+            const now = new Date();
+            const dateString = now.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            const submittedEmployees = allEmployeesData.filter(emp => emp.submitted).length;
+            const totalEmployees = allEmployeesData.length;
+            
+            printDateElement.textContent = dateString;
+            printTotalEmployeesElement.textContent = `${submittedEmployees} of ${totalEmployees} employees submitted`;
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load initial data
+            loadAllEmployeeData();
+            
+            // Set default form values to OFF
+            const shiftSelects = document.querySelectorAll('.shift-select');
+            shiftSelects.forEach(select => {
+                select.value = 'OFF';
+            });
+            
+            // Initialize print info
+            updatePrintInfo();
+            
+            // Initialize distribution info
+            calculateAndUpdateDistributionInfo();
+        });
+    </script>
+</body>
+</html>
